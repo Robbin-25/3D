@@ -1,70 +1,113 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, forwardRef, useImperativeHandle } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { OrbitControls, PerspectiveCamera, Environment, Float } from '@react-three/drei'
+import { OrbitControls, PerspectiveCamera, Environment, Float, Text, Center } from '@react-three/drei'
 import * as THREE from 'three'
+import { gsap } from 'gsap'
 
-// 3D Product Pod Component
-function ProductPod() {
+// 3D Product Pod Component with ScrollTrigger Integration
+const ProductPod = forwardRef<THREE.Group>((props, ref) => {
+  const groupRef = useRef<THREE.Group>(null)
   const meshRef = useRef<THREE.Mesh>(null)
+
+  useImperativeHandle(ref, () => groupRef.current!, [])
 
   useFrame((state) => {
     if (meshRef.current) {
-      meshRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.5) * 0.1
+      // Basic floating animation
       meshRef.current.position.y = Math.sin(state.clock.elapsedTime * 0.3) * 0.1
     }
   })
 
   return (
-    <Float speed={2} rotationIntensity={0.5} floatIntensity={0.5}>
-      <mesh ref={meshRef} position={[0, 0, 0]}>
-        {/* Main Pod Body */}
-        <cylinderGeometry args={[0.8, 0.6, 2, 32]} />
-        <meshPhysicalMaterial
-          color="#f8f8f8"
-          metalness={0.9}
-          roughness={0.1}
-          clearcoat={1}
-          clearcoatRoughness={0}
-          reflectivity={0.9}
-        />
-      </mesh>
+    <group ref={groupRef}>
+      <Float speed={2} rotationIntensity={0.5} floatIntensity={0.5}>
+        <mesh ref={meshRef} position={[0, 0, 0]}>
+          {/* Main Pod Body */}
+          <cylinderGeometry args={[0.8, 0.6, 2, 32]} />
+          <meshPhysicalMaterial
+            color="#f8f8f8"
+            metalness={0.9}
+            roughness={0.1}
+            clearcoat={1}
+            clearcoatRoughness={0}
+            reflectivity={0.9}
+          />
+        </mesh>
+        
+        {/* Top Cap */}
+        <mesh position={[0, 1.2, 0]}>
+          <cylinderGeometry args={[0.85, 0.85, 0.3, 32]} />
+          <meshPhysicalMaterial
+            color="#e0e0e0"
+            metalness={0.8}
+            roughness={0.2}
+            clearcoat={0.8}
+          />
+        </mesh>
+        
+        {/* Bottom Ring */}
+        <mesh position={[0, -1.2, 0]}>
+          <torusGeometry args={[0.65, 0.05, 16, 100]} />
+          <meshPhysicalMaterial
+            color="#d0d0d0"
+            metalness={0.9}
+            roughness={0.1}
+          />
+        </mesh>
+        
+        {/* Capsule Inside */}
+        <mesh position={[0, 0.2, 0]}>
+          <capsuleGeometry args={[0.2, 0.8, 4, 8]} />
+          <meshPhysicalMaterial
+            color="#4ade80"
+            metalness={0.1}
+            roughness={0.3}
+            transmission={0.3}
+            opacity={0.8}
+            transparent
+          />
+        </mesh>
+      </Float>
       
-      {/* Top Cap */}
-      <mesh position={[0, 1.2, 0]}>
-        <cylinderGeometry args={[0.85, 0.85, 0.3, 32]} />
-        <meshPhysicalMaterial
-          color="#e0e0e0"
-          metalness={0.8}
-          roughness={0.2}
-          clearcoat={0.8}
-        />
-      </mesh>
+      {/* 3D Text Labels */}
+      <Text
+        position={[2.5, 1, 1]}
+        rotation={[0, -0.3, 0]}
+        fontSize={0.3}
+        color="white"
+        anchorX="left"
+        anchorY="middle"
+        font="/fonts/inter-medium.woff"
+      >
+        smart dosing
+      </Text>
       
-      {/* Bottom Ring */}
-      <mesh position={[0, -1.2, 0]}>
-        <torusGeometry args={[0.65, 0.05, 16, 100]} />
-        <meshPhysicalMaterial
-          color="#d0d0d0"
-          metalness={0.9}
-          roughness={0.1}
-        />
-      </mesh>
+      <Text
+        position={[-2.5, 0, 1]}
+        rotation={[0, 0.3, 0]}
+        fontSize={0.3}
+        color="white"
+        anchorX="right"
+        anchorY="middle"
+        font="/fonts/inter-medium.woff"
+      >
+        plant-based
+      </Text>
       
-      {/* Capsule Inside (visible through transparency) */}
-      <mesh position={[0, 0.2, 0]}>
-        <capsuleGeometry args={[0.2, 0.8, 4, 8]} />
-        <meshPhysicalMaterial
-          color="#4ade80"
-          metalness={0.1}
-          roughness={0.3}
-          transmission={0.3}
-          opacity={0.8}
-          transparent
-        />
-      </mesh>
-    </Float>
+      <Text
+        position={[2, -1, 1.5]}
+        rotation={[0, -0.2, 0]}
+        fontSize={0.25}
+        color="#4ade80"
+        anchorX="left"
+        anchorY="middle"
+        font="/fonts/inter-medium.woff"
+      >
+        precision wellness
+      </Text>
+    </group>
   )
-}
+})
 
 // Floating Particles
 function FloatingParticles() {
@@ -110,8 +153,14 @@ function SceneBackground() {
   return null
 }
 
-// Main 3D Scene Component
-export default function Scene3D() {
+// Main 3D Scene Component with ScrollTrigger Integration
+const Scene3D = forwardRef<{ productPod: THREE.Group | null }>((props, ref) => {
+  const productPodRef = useRef<THREE.Group>(null)
+
+  useImperativeHandle(ref, () => ({
+    productPod: productPodRef.current
+  }), [])
+
   return (
     <div className="scene-container">
       <Canvas>
@@ -128,20 +177,23 @@ export default function Scene3D() {
         <Environment preset="studio" />
         
         {/* 3D Objects */}
-        <ProductPod />
+        <ProductPod ref={productPodRef} />
         <FloatingParticles />
         
         {/* Controls */}
         <OrbitControls
           enablePan={false}
           enableZoom={false}
-          enableRotate={true}
-          autoRotate={true}
-          autoRotateSpeed={0.5}
+          enableRotate={false}
+          autoRotate={false}
           maxPolarAngle={Math.PI / 2}
           minPolarAngle={Math.PI / 3}
         />
       </Canvas>
     </div>
   )
-}
+})
+
+Scene3D.displayName = 'Scene3D'
+
+export default Scene3D

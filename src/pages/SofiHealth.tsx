@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, Suspense } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import * as THREE from 'three'
 import Scene3D from '@/components/Scene3D'
 import SplitText from '@/components/SplitText'
 import MagneticButton from '@/components/MagneticButton'
@@ -17,6 +18,9 @@ export default function SofiHealth() {
   const heroRef = useRef<HTMLDivElement>(null)
   const productRef = useRef<HTMLDivElement>(null)
   const featuresRef = useRef<HTMLDivElement>(null)
+  const scene3DRef = useRef<{ productPod: THREE.Group | null }>(null)
+  const verticalTextRef = useRef<HTMLDivElement>(null)
+  const textOverlayRef = useRef<HTMLDivElement>(null)
   
   // Initialize smooth scrolling
   useLenis()
@@ -38,6 +42,46 @@ export default function SofiHealth() {
       duration: 1.5,
       ease: 'power3.out'
     }, '-=1')
+
+    // 3D Object ScrollTrigger Rotation with Scrub
+    if (scene3DRef.current?.productPod) {
+      gsap.to(scene3DRef.current.productPod.rotation, {
+        y: Math.PI * 4,
+        x: Math.PI * 0.5,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: document.body,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 1.5
+        }
+      })
+
+      gsap.to(scene3DRef.current.productPod.position, {
+        y: -2,
+        x: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: productRef.current,
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: 2
+        }
+      })
+
+      gsap.to(scene3DRef.current.productPod.scale, {
+        x: 1.5,
+        y: 1.5,
+        z: 1.5,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: featuresRef.current,
+          start: 'top bottom',
+          end: 'top center',
+          scrub: 1
+        }
+      })
+    }
 
     // ScrollTrigger animations for product section
     gsap.fromTo(productRef.current, 
@@ -110,6 +154,42 @@ export default function SofiHealth() {
       }
     )
 
+    // Vertical Text Scroll Animation
+    if (verticalTextRef.current) {
+      gsap.to(verticalTextRef.current, {
+        y: '-200vh',
+        ease: 'none',
+        scrollTrigger: {
+          trigger: productRef.current,
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: 0.5
+        }
+      })
+    }
+
+    // Text Overlay Animations
+    gsap.fromTo('.text-overlay-item', 
+      {
+        x: -100,
+        opacity: 0,
+        scale: 0.8
+      },
+      {
+        x: 0,
+        opacity: 1,
+        scale: 1,
+        duration: 1.2,
+        stagger: 0.3,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: productRef.current,
+          start: 'top 60%',
+          toggleActions: 'play none none reverse'
+        }
+      }
+    )
+
     // Features section animations
     gsap.fromTo('.feature-card', 
       {
@@ -127,6 +207,27 @@ export default function SofiHealth() {
         scrollTrigger: {
           trigger: featuresRef.current,
           start: 'top 80%',
+          toggleActions: 'play none none reverse'
+        }
+      }
+    )
+
+    // Spectacular Text Effects
+    gsap.fromTo('.spectacular-text', 
+      {
+        y: 200,
+        opacity: 0,
+        rotationX: 90
+      },
+      {
+        y: 0,
+        opacity: 1,
+        rotationX: 0,
+        duration: 2,
+        ease: 'power4.out',
+        scrollTrigger: {
+          trigger: featuresRef.current,
+          start: 'top 70%',
           toggleActions: 'play none none reverse'
         }
       }
@@ -237,8 +338,43 @@ export default function SofiHealth() {
         {/* 3D Scene */}
         <div className="absolute inset-0 z-0">
           <Suspense fallback={<div className="flex items-center justify-center h-full">Loading...</div>}>
-            {showScene && <Scene3D />}
+            {showScene && <Scene3D ref={scene3DRef} />}
           </Suspense>
+        </div>
+
+        {/* Vertical Scrolling Text */}
+        <div ref={verticalTextRef} className="absolute left-8 top-[50vh] z-20 writing-mode-vertical">
+          <div className="space-y-16 text-muted-foreground text-sm tracking-[0.3em] transform rotate-180">
+            <span className="block">NATURAL</span>
+            <span className="block">WELLNESS</span>
+            <span className="block">TECHNOLOGY</span>
+            <span className="block">PRECISION</span>
+            <span className="block">FUTURE</span>
+          </div>
+        </div>
+
+        {/* Text Overlays pointing to 3D Object */}
+        <div ref={textOverlayRef} className="absolute inset-0 z-20 pointer-events-none">
+          <div className="text-overlay-item absolute top-1/3 right-1/4 text-right">
+            <div className="flex items-center space-x-4">
+              <div className="text-lg font-light tracking-wide">smart dosing technology</div>
+              <div className="w-12 h-px bg-primary"></div>
+            </div>
+          </div>
+          
+          <div className="text-overlay-item absolute top-2/3 left-1/4">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-px bg-accent"></div>
+              <div className="text-lg font-light tracking-wide">plant-based capsules</div>
+            </div>
+          </div>
+          
+          <div className="text-overlay-item absolute bottom-1/3 right-1/3 text-right">
+            <div className="flex items-center space-x-4">
+              <div className="text-lg font-light tracking-wide">precision wellness</div>
+              <div className="w-12 h-px bg-secondary"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -254,6 +390,16 @@ export default function SofiHealth() {
                 <span className="block">the way we</span>
                 <span className="block bg-gradient-primary bg-clip-text text-transparent">feel & sleep</span>
               </h2>
+              
+              {/* Spectacular Large Text */}
+              <div className="spectacular-text mt-16">
+                <h3 className="text-8xl font-extralight text-muted-foreground/30 leading-none">
+                  PRECISION
+                </h3>
+                <h3 className="text-8xl font-extralight bg-gradient-primary bg-clip-text text-transparent leading-none -mt-4">
+                  WELLNESS
+                </h3>
+              </div>
             </div>
             
             <div className="product-description space-y-6 text-lg text-muted-foreground leading-relaxed">
@@ -266,6 +412,22 @@ export default function SofiHealth() {
                 with the help of your input, sofi learns more about how different capsules 
                 benefit you, helping to create a personal playlist of your favourite plants.
               </p>
+              
+              {/* Additional Spectacular Elements */}
+              <div className="mt-12 space-y-4">
+                <div className="flex items-center space-x-4">
+                  <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+                  <span className="text-sm tracking-widest uppercase">SMART TECHNOLOGY</span>
+                </div>
+                <div className="flex items-center space-x-4">
+                  <div className="w-2 h-2 bg-accent rounded-full animate-pulse" style={{animationDelay: '0.5s'}}></div>
+                  <span className="text-sm tracking-widest uppercase">NATURAL INGREDIENTS</span>
+                </div>
+                <div className="flex items-center space-x-4">
+                  <div className="w-2 h-2 bg-secondary rounded-full animate-pulse" style={{animationDelay: '1s'}}></div>
+                  <span className="text-sm tracking-widest uppercase">PERSONALIZED WELLNESS</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
