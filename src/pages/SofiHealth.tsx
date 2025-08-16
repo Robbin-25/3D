@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, Suspense } from 'react'
 import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Scene3D from '@/components/Scene3D'
 import SplitText from '@/components/SplitText'
 import MagneticButton from '@/components/MagneticButton'
@@ -7,12 +8,8 @@ import ScrollProgress from '@/components/ScrollProgress'
 import { useLenis } from '@/hooks/useLenis'
 import { Button } from '@/components/ui/button'
 
-// Register ScrollTrigger when available
-if (typeof window !== 'undefined') {
-  import('gsap/ScrollTrigger').then(({ ScrollTrigger }) => {
-    gsap.registerPlugin(ScrollTrigger)
-  })
-}
+// Register ScrollTrigger
+gsap.registerPlugin(ScrollTrigger)
 
 export default function SofiHealth() {
   const [showScene, setShowScene] = useState(false)
@@ -42,26 +39,126 @@ export default function SofiHealth() {
       ease: 'power3.out'
     }, '-=1')
 
-    // Simple scroll listener for section tracking
-    const handleScroll = () => {
-      const scrollY = window.scrollY
-      const windowHeight = window.innerHeight
-      
-      if (scrollY > windowHeight * 0.5) {
-        setCurrentSection(1)
+    // ScrollTrigger animations for product section
+    gsap.fromTo(productRef.current, 
+      {
+        y: 100,
+        opacity: 0
+      },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 1.5,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: productRef.current,
+          start: 'top 80%',
+          end: 'bottom 20%',
+          toggleActions: 'play none none reverse'
+        }
       }
-      if (scrollY > windowHeight * 1.5) {
-        setCurrentSection(2)
-      }
-      if (scrollY < windowHeight * 0.5) {
-        setCurrentSection(0)
-      }
-    }
+    )
 
-    window.addEventListener('scroll', handleScroll)
+    // Parallax effect for hero content
+    gsap.to('.parallax-slow', {
+      y: -200,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: heroRef.current,
+        start: 'top top',
+        end: 'bottom top',
+        scrub: 1
+      }
+    })
+
+    // Product section text animations
+    gsap.fromTo('.product-title span', 
+      {
+        y: 60,
+        opacity: 0
+      },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.8,
+        stagger: 0.1,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: productRef.current,
+          start: 'top 70%',
+          toggleActions: 'play none none reverse'
+        }
+      }
+    )
+
+    gsap.fromTo('.product-description p', 
+      {
+        y: 40,
+        opacity: 0
+      },
+      {
+        y: 0,
+        opacity: 1,
+        duration: 1,
+        stagger: 0.2,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: productRef.current,
+          start: 'top 60%',
+          toggleActions: 'play none none reverse'
+        }
+      }
+    )
+
+    // Features section animations
+    gsap.fromTo('.feature-card', 
+      {
+        y: 80,
+        opacity: 0,
+        scale: 0.8
+      },
+      {
+        y: 0,
+        opacity: 1,
+        scale: 1,
+        duration: 1,
+        stagger: 0.2,
+        ease: 'back.out(1.7)',
+        scrollTrigger: {
+          trigger: featuresRef.current,
+          start: 'top 80%',
+          toggleActions: 'play none none reverse'
+        }
+      }
+    )
+
+    // Navigation progress tracking with ScrollTrigger
+    ScrollTrigger.create({
+      trigger: heroRef.current,
+      start: 'top 50%',
+      end: 'bottom 50%',
+      onEnter: () => setCurrentSection(0),
+      onEnterBack: () => setCurrentSection(0)
+    })
+
+    ScrollTrigger.create({
+      trigger: productRef.current,
+      start: 'top 50%',
+      end: 'bottom 50%',
+      onEnter: () => setCurrentSection(1),
+      onEnterBack: () => setCurrentSection(1)
+    })
+
+    ScrollTrigger.create({
+      trigger: featuresRef.current,
+      start: 'top 50%',
+      end: 'bottom 50%',
+      onEnter: () => setCurrentSection(2),
+      onEnterBack: () => setCurrentSection(2)
+    })
     
     return () => {
-      window.removeEventListener('scroll', handleScroll)
+      ScrollTrigger.getAll().forEach(trigger => trigger.kill())
     }
   }, [])
 
@@ -150,7 +247,7 @@ export default function SofiHealth() {
         <div className="container mx-auto px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div className="space-y-8">
-              <h2 className="text-6xl font-light leading-tight">
+              <h2 className="product-title text-6xl font-light leading-tight">
                 <span className="block">sofi measures</span>
                 <span className="block">the impact of</span>
                 <span className="block text-muted-foreground">plants to improve</span>
@@ -159,7 +256,7 @@ export default function SofiHealth() {
               </h2>
             </div>
             
-            <div className="space-y-6 text-lg text-muted-foreground leading-relaxed">
+            <div className="product-description space-y-6 text-lg text-muted-foreground leading-relaxed">
               <p>
                 the sofi pod is designed to house our natural capsules and to provide 
                 a digital bridge with sofi's brain. with each spray, the pod exchanges 
@@ -192,7 +289,7 @@ export default function SofiHealth() {
                 description: "tailored recommendations based on your needs"
               }
             ].map((feature, index) => (
-              <div key={index} className="glass p-8 rounded-2xl hover:shadow-glow transition-all duration-700">
+              <div key={index} className="feature-card glass p-8 rounded-2xl hover:shadow-glow transition-all duration-700">
                 <h3 className="text-2xl font-light mb-4 tracking-wide">{feature.title}</h3>
                 <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
               </div>
